@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IMSS Daily Prospector</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --navy:        #0d1f3c;
+    --navy-mid:    #1a3160;
+    --slate:       #2c3e5d;
+    --steel:       #4a5f7a;
+    --mist:        #8296b0;
+    --gold:        #b8892a;
+    --gold-light:  #d4a84b;
+    --cream:       #f8f7f4;
+    --cream-mid:   #f0ede6;
+    --white:       #ffffff;
+    --text-primary:#0d1f3c;
+    --text-sec:    #3a4f68;
+    --text-muted:  #7a8fa8;
+    --border:      rgba(13,31,60,0.09);
+    --border-mid:  rgba(13,31,60,0.15);
+    --border-str:  rgba(13,31,60,0.25);
+    --shadow-sm:   0 1px 4px rgba(13,31,60,0.07);
+    --shadow-md:   0 4px 20px rgba(13,31,60,0.09);
+    --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-xl: 18px;
+    --font-body: 'DM Sans', -apple-system, sans-serif;
+    --font-display: 'Lora', Georgia, serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--cream);
+    min-height: 100vh;
+    padding: 1.5rem;
+    background-image:
+      radial-gradient(ellipse 70% 50% at 5% 0%,   rgba(184,137,42,0.05) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 70% at 95% 100%, rgba(13,31,60,0.04)  0%, transparent 55%);
+  }
+
+  .app {
+    max-width: 920px;
+    margin: 0 auto;
+    background: var(--white);
+    border-radius: var(--r-xl);
+    border: 0.5px solid var(--border-mid);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  .top-bar {
+    background: var(--navy);
+    padding: 1.2rem 1.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+    position: relative; overflow: hidden;
+  }
+  .top-bar::before {
+    content: ''; position: absolute; right: -40px; top: -40px;
+    width: 160px; height: 160px; border-radius: 50%;
+    background: rgba(184,137,42,0.07);
+  }
+  .top-bar-left { display: flex; align-items: center; gap: 13px; z-index: 1; }
+  .logo {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+    border-radius: var(--r-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 13px;
+    color: var(--white); font-weight: 600;
+    box-shadow: 0 2px 10px rgba(184,137,42,0.4); flex-shrink: 0;
+  }
+  .top-bar-text { z-index: 1; }
+  .top-bar-text h2 {
+    font-family: var(--font-display); font-size: 16px;
+    color: var(--white); font-weight: 500;
+  }
+  .top-bar-text p { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 2px; font-weight: 300; }
+  .top-bar-right { display: flex; align-items: center; gap: 10px; z-index: 1; }
+  .badge {
+    font-size: 10px; padding: 4px 10px; border-radius: 20px;
+    background: rgba(184,137,42,0.15); color: var(--gold-light);
+    border: 0.5px solid rgba(184,137,42,0.3);
+    font-weight: 500; letter-spacing: 0.4px; text-transform: uppercase;
+  }
+
+  /* ── BODY ── */
+  .body { padding: 1.4rem 1.5rem; }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 10px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    font-weight: 600; margin-bottom: 10px;
+  }
+
+  /* ── API KEY ROW ── */
+  .key-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 11px;
+    margin-bottom: 1.2rem;
+    background: var(--cream); border: 0.5px solid var(--border-mid);
+    border-radius: var(--r-md); padding: 14px;
+  }
+  .key-group { display: flex; flex-direction: column; gap: 5px; }
+  .key-group label {
+    font-size: 10px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600;
+  }
+  .key-group input {
+    font-size: 12px; background: var(--white);
+    border: 0.5px solid var(--border-mid); border-radius: var(--r-sm);
+    color: var(--text-primary); padding: 7px 10px;
+    font-family: var(--font-body); outline: none;
+    transition: border-color 0.15s;
+  }
+  .key-group input:focus { border-color: var(--gold); }
+  .key-note { grid-column: 1/-1; font-size: 11px; color: var(--text-muted); }
+
+  /* ── ICP PANEL ── */
+  .icp-panel {
+    background: var(--cream); border: 0.5px solid var(--border-mid);
+    border-radius: var(--r-md); padding: 14px; margin-bottom: 1.2rem;
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 11px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1/-1; }
+  .form-group.half { grid-column: span 1; }
+  label {
+    font-size: 10px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600;
+  }
+  select, input[type=text], textarea {
+    width: 100%; font-size: 12px; background: var(--white);
+    border: 0.5px solid var(--border-mid); border-radius: var(--r-sm);
+    color: var(--text-primary); padding: 7px 10px;
+    font-family: var(--font-body); outline: none;
+    transition: border-color 0.15s;
+  }
+  select:focus, input[type=text]:focus, textarea:focus { border-color: var(--gold); }
+
+  /* ── RUN BAR ── */
+  .run-bar {
+    display: flex; gap: 8px; align-items: center;
+    margin-bottom: 1.4rem;
+  }
+  .btn-run {
+    flex: 1; padding: 11px 20px;
+    background: var(--navy); border: none; border-radius: var(--r-sm);
+    color: var(--white); font-weight: 600; font-size: 13px;
+    cursor: pointer; font-family: var(--font-body);
+    transition: background 0.15s; display: flex; align-items: center;
+    justify-content: center; gap: 8px;
+  }
+  .btn-run:hover:not(:disabled) { background: var(--navy-mid); }
+  .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-export {
+    padding: 11px 16px; background: var(--cream);
+    border: 0.5px solid var(--border-mid); border-radius: var(--r-sm);
+    color: var(--text-sec); font-size: 12px; cursor: pointer;
+    font-family: var(--font-body); transition: all 0.15s;
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .btn-export:hover:not(:disabled) { color: var(--navy); border-color: var(--border-str); }
+  .btn-export:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── PROGRESS ── */
+  .progress-bar-wrap {
+    display: none; margin-bottom: 1.2rem;
+    background: var(--cream); border: 0.5px solid var(--border-mid);
+    border-radius: var(--r-md); overflow: hidden;
+  }
+  .progress-bar-wrap.visible { display: block; }
+  .progress-track {
+    height: 3px; background: var(--cream-mid);
+    position: relative; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    transition: width 0.4s ease; width: 0%;
+  }
+  .progress-log {
+    padding: 10px 14px; max-height: 90px; overflow-y: auto;
+    font-size: 11px; color: var(--text-muted); line-height: 1.7;
+  }
+  .progress-log .log-line { display: block; }
+  .progress-log .log-line.ok { color: #3a7d44; }
+  .progress-log .log-line.err { color: #c0392b; }
+
+  /* ── RESULTS TABLE ── */
+  .results-section { display: none; }
+  .results-section.visible { display: block; }
+
+  .results-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .results-count {
+    font-size: 12px; font-weight: 600; color: var(--navy);
+  }
+
+  .table-wrap {
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--r-lg); overflow: hidden;
+    margin-bottom: 1.4rem;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead tr { background: var(--navy); }
+  thead th {
+    padding: 9px 12px; text-align: left;
+    color: rgba(255,255,255,0.75); font-weight: 500;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  thead th:first-child { border-radius: 0; }
+  tbody tr { border-bottom: 0.5px solid var(--border); cursor: pointer; transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--cream); }
+  tbody tr.selected { background: #eef2f8; }
+  tbody td { padding: 10px 12px; color: var(--text-sec); vertical-align: top; }
+  tbody td:first-child { font-weight: 500; color: var(--navy); }
+  .platform-badge {
+    display: inline-block; font-size: 9px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.4px;
+    padding: 2px 7px; border-radius: 3px;
+  }
+  .platform-badge.dc { background: rgba(13,31,60,0.08); color: var(--navy); }
+  .platform-badge.ac { background: rgba(184,137,42,0.12); color: var(--gold); }
+
+  .fit-text { color: var(--text-sec); font-size: 11px; line-height: 1.55; max-width: 260px; }
+  .friction-text { color: #a04020; font-size: 11px; line-height: 1.55; max-width: 220px; }
+  .email-found { color: #3a7d44; font-size: 11px; }
+  .email-missing { color: var(--text-muted); font-size: 11px; font-style: italic; }
+
+  /* ── SCORE BADGE ── */
+  .score-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; border-radius: 50%;
+    font-size: 13px; font-weight: 700; font-family: var(--font-display);
+    flex-shrink: 0;
+  }
+  .score-5 { background: #1a4d2e; color: #6fcf97; }
+  .score-4 { background: #1e3a1e; color: #a8d5a2; }
+  .score-3 { background: #3d3000; color: var(--gold-light); }
+  .score-2 { background: #3d1a00; color: #e8a87c; }
+  .score-1 { background: #2d0f0f; color: #e07070; }
+
+  .score-bar-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .score-bar-row { display: flex; align-items: center; gap: 8px; }
+  .score-bar-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; width: 90px; flex-shrink: 0; }
+  .score-bar-track { flex: 1; height: 6px; background: var(--cream-mid); border-radius: 3px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+  .score-bar-val { font-size: 11px; font-weight: 600; color: var(--navy); width: 16px; text-align: right; flex-shrink: 0; }
+
+  .score-composite-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px; background: var(--navy); border-radius: var(--r-md);
+    margin-bottom: 10px;
+  }
+  .score-composite-label { font-size: 11px; color: rgba(255,255,255,0.6); flex: 1; }
+  .score-composite-val { font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--white); }
+  .score-composite-max { font-size: 11px; color: rgba(255,255,255,0.4); align-self: flex-end; margin-bottom: 3px; }
+
+  /* ── PROSPECT DETAIL DRAWER ── */
+  .drawer {
+    display: none; border: 0.5px solid var(--border-mid);
+    border-radius: var(--r-lg); margin-bottom: 1.4rem;
+    overflow: hidden;
+  }
+  .drawer.open { display: block; }
+  .drawer-header {
+    background: var(--navy); padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .drawer-header h3 {
+    font-family: var(--font-display); font-size: 14px;
+    color: var(--white); font-weight: 500;
+  }
+  .drawer-header span { font-size: 11px; color: rgba(255,255,255,0.45); }
+  .drawer-body { padding: 16px; background: var(--cream); }
+
+  .email-tabs {
+    display: flex; gap: 3px; background: var(--white);
+    border: 0.5px solid var(--border); border-radius: var(--r-md);
+    padding: 3px; margin-bottom: 12px;
+  }
+  .etab {
+    flex: 1; padding: 7px; border: none; border-radius: var(--r-sm);
+    background: transparent; cursor: pointer; font-size: 11px;
+    color: var(--text-muted); font-family: var(--font-body);
+    transition: all 0.15s;
+  }
+  .etab.active {
+    background: var(--navy); color: var(--white); font-weight: 500;
+  }
+  .email-panel { display: none; }
+  .email-panel.active { display: block; }
+
+  .email-card {
+    background: var(--white); border: 0.5px solid var(--border-mid);
+    border-radius: var(--r-md); overflow: hidden;
+  }
+  .email-card-header {
+    padding: 9px 14px; border-bottom: 0.5px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .email-subject {
+    font-size: 12px; font-weight: 600; color: var(--navy);
+  }
+  .email-timing {
+    font-size: 10px; color: var(--text-muted);
+    background: var(--cream); padding: 2px 8px;
+    border-radius: 20px; border: 0.5px solid var(--border-mid);
+  }
+  .email-body-text {
+    padding: 14px; font-size: 12px; line-height: 1.75;
+    color: var(--text-sec); white-space: pre-wrap;
+  }
+  .copy-btn {
+    padding: 4px 10px; font-size: 11px;
+    background: var(--cream-mid); border: 0.5px solid var(--border-mid);
+    border-radius: var(--r-sm); color: var(--text-muted);
+    cursor: pointer; font-family: var(--font-body); transition: all 0.15s;
+  }
+  .copy-btn:hover { color: var(--navy); }
+
+  .prospect-meta {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .meta-card {
+    background: var(--white); border: 0.5px solid var(--border-mid);
+    border-radius: var(--r-md); padding: 12px;
+  }
+  .meta-card h4 { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
+  .meta-card p { font-size: 12px; color: var(--text-sec); line-height: 1.6; }
+  .meta-card a { color: var(--gold); text-decoration: none; font-size: 12px; }
+  .meta-card a:hover { text-decoration: underline; }
+
+  /* ── LOADING DOTS ── */
+  .dots { display: inline-flex; gap: 4px; }
+  .dots span {
+    width: 5px; height: 5px; border-radius: 50%; background: currentColor;
+    animation: dot 1.2s ease-in-out infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot { 0%,80%,100%{transform:scale(0.5);opacity:0.3} 40%{transform:scale(1);opacity:1} }
+
+  /* ── DIVIDER ── */
+  .divider { height: 0.5px; background: var(--border); margin: 1.2rem 0; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 680px) {
+    body { padding: 0.75rem; }
+    .body { padding: 1rem; }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .key-row { grid-template-columns: 1fr; }
+    .prospect-meta { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <div class="logo">IMSS</div>
+      <div class="top-bar-text">
+        <h2>Daily Prospector</h2>
+        <p>10 qualified prospects per run — emails, contacts &amp; export included</p>
+      </div>
+    </div>
+    <div class="top-bar-right">
+      <span class="badge">Beta v1.0</span>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- API KEYS -->
+    <div class="section-label">API credentials</div>
+    <div class="key-row" style="grid-template-columns:1fr 1fr 1fr auto;">
+      <div class="key-group">
+        <label>Anthropic API key</label>
+        <input type="password" id="anthropicKey" placeholder="sk-ant-api03-...">
+      </div>
+      <div class="key-group">
+        <label>Hunter.io API key <span style="font-weight:300;text-transform:none;">(optional)</span></label>
+        <input type="password" id="hunterKey" placeholder="Leave blank to skip email lookup">
+      </div>
+      <div class="key-group">
+        <label>Google OAuth token <span style="font-weight:300;text-transform:none;">(for Drive &amp; Sheets)</span></label>
+        <input type="password" id="googleToken" placeholder="Paste token after connecting →">
+      </div>
+      <div class="key-group" style="justify-content:flex-end;min-width:160px;">
+        <label>&nbsp;</label>
+        <button class="btn-export" id="gAuthBtn" onclick="authorizeGoogle()" style="width:100%;justify-content:center;font-size:12px;">
+          🔗 Get Google token
+        </button>
+      </div>
+      <div class="key-note" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+        <span>Keys used this session only, never stored.</span>
+        <span>📁 <strong>Drive folder:</strong> <a href="https://drive.google.com/drive/folders/1cAklZLHQ6wqha6D9BaWL6oFrzAeOltkc" target="_blank" style="color:var(--gold)">IMSS Prospector ↗</a></span>
+        <span>📊 <strong>Pipeline sheet:</strong> <a href="https://docs.google.com/spreadsheets/d/11b9sCe6ikeGssE71Np85drGeRd0DQ-0VWbwYFFiYmmA/edit" target="_blank" style="color:var(--gold)">IMSS Prospect Pipeline ↗</a></span>
+        <span id="gAuthStatus" style="color:#3a7d44;font-weight:500;display:none;">✓ Google connected</span>
+      </div>
+    </div>
+
+    <!-- ICP SETTINGS -->
+    <div class="section-label">ICP settings</div>
+    <div class="icp-panel">
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Growth stage</label>
+          <select id="icpStage">
+            <option value="emerging">Emerging — $500M–$5B boutiques building institutional credibility</option>
+            <option value="scaling">Scaling — $5B–$25B, inconsistent reporting, losing mandates</option>
+            <option value="new_strategy">New strategy launch — established firms, new fund/track record</option>
+            <option value="reposition">Repositioning — post-merger, rebrand, spinout, or ownership change</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>AUM range</label>
+          <select id="icpAUM">
+            <option value="Any">Any</option>
+            <option value="Under $1B">Under $1B</option>
+            <option value="$1B–$5B" selected>$1B–$5B</option>
+            <option value="$5B–$25B">$5B–$25B</option>
+            <option value="$25B+">$25B+</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>IMSS platform</label>
+          <select id="icpPlatform">
+            <option value="Data-Centrix (traditional managers)">Data-Centrix — Traditional managers</option>
+            <option value="Alt-Centrix (alternative managers)">Alt-Centrix — Alternative managers</option>
+            <option value="Either — let AI assess">Either — let AI assess</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Asset class</label>
+          <select id="icpAsset">
+            <option value="Any">Any</option>
+            <option value="Equity" selected>Equity</option>
+            <option value="Fixed Income">Fixed Income</option>
+            <option value="Multi-asset">Multi-asset</option>
+            <option value="Hedge Fund">Hedge Fund</option>
+            <option value="Private Equity / Private Credit">Private Equity / Private Credit</option>
+            <option value="Real Assets">Real Assets</option>
+            <option value="Quantitative / Systematic">Quantitative / Systematic</option>
+            <option value="ESG / Sustainable">ESG / Sustainable</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Distribution channel</label>
+          <select id="icpChannel">
+            <option value="Any">Any</option>
+            <option value="Consultant-driven" selected>Consultant-driven</option>
+            <option value="Public / Corporate Pension">Pension funds</option>
+            <option value="Endowments & Foundations">Endowments &amp; Foundations</option>
+            <option value="OCIO / Outsourced CIO">OCIO</option>
+            <option value="Sovereign Wealth / Insurance">Sovereign Wealth / Insurance</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Buying signals to prioritise</label>
+          <select id="icpSignal">
+            <option value="all">All signals</option>
+            <option value="new_hire">New Head of Marketing / Distribution hired</option>
+            <option value="aum_milestone">Recently crossed AUM milestone ($1B, $5B, $10B)</option>
+            <option value="new_fund">New strategy or fund launched in last 12 months</option>
+            <option value="no_shortlist">Strong performance but not on consultant shortlists</option>
+            <option value="incomplete">Not listed or incomplete on eVestment / Mercer</option>
+            <option value="job_posting">Posting institutional sales / distribution roles</option>
+            <option value="lost_mandate">Mentioned losing a consultant search or mandate</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label>Exclusions (optional)</label>
+          <input type="text" id="icpExclusions" placeholder="e.g. Passive/index managers, firms with $50B+ AUM, existing IMSS clients...">
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RUN BAR -->
+    <div class="run-bar">
+      <button class="btn-run" id="runBtn" onclick="runProspector()">
+        <span id="runBtnText">Generate today's 10 prospects ↗</span>
+      </button>
+      <button class="btn-export" id="driveBtn" onclick="pushToGoogle()" disabled title="Appends rows to Google Sheet and creates prospect folders in Drive">
+        ☁ Push to Google Drive
+      </button>
+      <button class="btn-export" id="csvBtn" onclick="exportCSV()" disabled>
+        ⬇ CSV
+      </button>
+      <button class="btn-export" id="zipBtn" onclick="exportZIP()" disabled>
+        ⬇ ZIP
+      </button>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-bar-wrap" id="progressWrap">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-log" id="progressLog"></div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-section" id="resultsSection">
+
+      <div class="results-header">
+        <span class="results-count" id="resultsCount"></span>
+        <span style="font-size:11px;color:var(--text-muted)">Click a row to view emails &amp; full brief</span>
+      </div>
+
+      <div class="table-wrap">
+        <table id="resultsTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Score</th>
+              <th>Firm</th>
+              <th>AUM</th>
+              <th>Platform</th>
+              <th>Why a fit</th>
+              <th>Friction</th>
+              <th>Contact</th>
+              <th>Email</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+
+      <!-- DETAIL DRAWER -->
+      <div class="drawer" id="drawer">
+        <div class="drawer-header">
+          <h3 id="drawerTitle">Prospect name</h3>
+          <span id="drawerSub">Platform · AUM</span>
+        </div>
+        <div class="drawer-body">
+
+          <div class="prospect-meta" id="drawerMeta"></div>
+
+          <div class="section-label" style="margin-bottom:8px;">3-email outbound cadence</div>
+          <div class="email-tabs">
+            <button class="etab active" onclick="switchEmail(0)">Email 1 — Day 1</button>
+            <button class="etab" onclick="switchEmail(1)">Email 2 — Day 5</button>
+            <button class="etab" onclick="switchEmail(2)">Email 3 — Day 10</button>
+          </div>
+
+          <div class="email-panel active" id="epanel-0"></div>
+          <div class="email-panel" id="epanel-1"></div>
+          <div class="email-panel" id="epanel-2"></div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- /body -->
+</div><!-- /app -->
+
+<script>
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+var prospects   = [];   // raw AI-generated prospect objects
+var cadences    = {};   // keyed by index: { email_1, email_2, email_3 }
+var contacts    = {};   // keyed by index: { name, email, linkedin }
+var activeRow   = null;
+var runDate     = '';
+var runICP      = {};   // ICP settings captured at run time
+var existingFirms = []; // firms already in the pipeline (for deduplication)
+
+// ─────────────────────────────────────────────
+// ICP STAGE DESCRIPTIONS
+// ─────────────────────────────────────────────
+var STAGE_DESC = {
+  emerging:     'growing boutique asset managers ($500M–$5B AUM) building institutional credibility and needing consultant database infrastructure for the first time. They have strong performance but limited visibility with consultants.',
+  scaling:      'scaling asset managers ($5B–$25B AUM) with inconsistent or fragmented database reporting who are losing mandates to better-marketed competitors. They need to professionalise and standardise their reporting.',
+  new_strategy: 'established asset managers who have launched a new strategy or fund and need to build a consultant database track record from scratch. Time-sensitive — track record length matters.',
+  reposition:   'asset managers that have undergone a merger, acquisition, spinout, or rebrand and need to rebuild their consultant database presence. Their existing profiles may be outdated, fragmented, or attributed to the wrong entity.'
+};
+
+var SIGNAL_DESC = {
+  all:           'all major buying signals: new marketing/distribution hire, AUM milestone crossed, new fund launched, strong performance not on consultant shortlists, incomplete database profiles, institutional hiring, lost mandate',
+  new_hire:      'recently hired a new Head of Marketing or Distribution — typically triggers a database infrastructure review',
+  aum_milestone: 'recently crossed a key AUM milestone ($1B, $5B, or $10B) — growth inflection point signalling institutional readiness',
+  new_fund:      'launched a new strategy or fund in the last 12 months — need to build a consultant database track record from scratch',
+  no_shortlist:  'outperforming peers but not appearing on consultant shortlists — performance hidden by poor database reporting',
+  incomplete:    'not listed or with an incomplete profile on eVestment / Mercer — a direct gap IMSS can solve immediately',
+  job_posting:   'posting roles in institutional sales or client services — signalling a push into institutional distribution channels',
+  lost_mandate:  'mentioned losing a consultant search or mandate — high urgency trigger event'
+};
+
+// ─────────────────────────────────────────────
+// SYSTEM PROMPT
+// ─────────────────────────────────────────────
+var SYSTEM = `You are a sales intelligence engine for IMSS (Investment Management Support Solutions, LLC) — a specialist firm with 30+ years of expertise providing comprehensive consultant database reporting solutions to US asset managers.
+
+IMSS operates two proprietary platforms:
+
+DATA-CENTRIX — for traditional asset managers (long-only equity, fixed income, multi-asset, quant, ESG). Services: ongoing database reporting and maintenance, profile onboarding, database reviews, data accuracy management, new database setup and launch, audit and cleanup. One-click uploads, automated same-day distribution to 50+ databases: Nasdaq/eVestment, Morningstar, Callan, Wilshire, Bloomberg, Informa, PSN, RCG, LSEG, and more.
+
+ALT-CENTRIX — for alternative strategy managers (hedge funds, private equity, private credit, real assets). Single standardized template, multi-database distribution, database-specific mapping and validation. Databases: HFR, BlackRock/Preqin, Morningstar, Informa, WithIntelligence, LSEG, and others.
+
+KEY DIFFERENTIATORS: 30+ years institutional database expertise; sole focus on consultant database reporting (not a generalist outsourcer); dedicated Client Relationship Manager per client acts as extension of the team; 90-100% profile completion rates; same-day automated distribution; proactive data accuracy reviews before every submission; 100% women-owned firm.
+
+Managers benefit from: a targeted and efficient data distribution process · a single standardised template · one-click uploads · rapid automated distribution to multiple consultant databases simultaneously · no duplicate reporting · expert onboarding with no technical setup · a dedicated CRM as an extension of their team.
+
+All output must be precise, commercially sharp, and immediately usable by the IMSS BD team. When referencing IMSS, always tie the pitch to the correct platform — Data-Centrix for traditional managers, Alt-Centrix for alternatives.`;
+
+// ─────────────────────────────────────────────
+// LOG HELPER
+// ─────────────────────────────────────────────
+function log(msg, type) {
+  var el  = document.getElementById('progressLog');
+  var line = document.createElement('span');
+  line.className = 'log-line' + (type ? ' ' + type : '');
+  line.textContent = msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+function setProgress(pct) {
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// ─────────────────────────────────────────────
+// ANTHROPIC CALL
+// ─────────────────────────────────────────────
+async function callClaude(prompt, maxTokens) {
+  var key = (document.getElementById('anthropicKey').value || '')
+    .replace(/[^\x20-\x7E]/g, '').trim();
+  if (!key) throw new Error('Anthropic API key is required.');
+
+  var resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxTokens || 3000,
+      system: SYSTEM,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  if (!resp.ok) {
+    var err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || 'API error ' + resp.status);
+  }
+  var data = await resp.json();
+  return (data.content && data.content[0]) ? data.content[0].text.trim() : '';
+}
+
+function parseJSON(raw) {
+  var clean = raw.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+// ─────────────────────────────────────────────
+// HUNTER.IO LOOKUP
+// ─────────────────────────────────────────────
+async function hunterLookup(domain, titleHint) {
+  var key = (document.getElementById('hunterKey').value || '')
+    .replace(/[^\x20-\x7E]/g, '').trim();
+  if (!key) return { name: '', email: '', linkedin: '' };
+
+  try {
+    var url = `https://api.hunter.io/v2/domain-search?domain=${encodeURIComponent(domain)}&api_key=${encodeURIComponent(key)}&limit=10`;
+    var resp = await fetch(url);
+    if (!resp.ok) return { name: '', email: '', linkedin: '' };
+    var data = await resp.json();
+    var emails = (data.data && data.data.emails) ? data.data.emails : [];
+    if (!emails.length) return { name: '', email: '', linkedin: '' };
+
+    var hint = (titleHint || '').toLowerCase().split(' ');
+    var best = emails.find(function(e) {
+      var pos = (e.position || '').toLowerCase();
+      return hint.some(function(w) { return pos.includes(w); });
+    }) || emails[0];
+
+    return {
+      name:     ((best.first_name || '') + ' ' + (best.last_name || '')).trim(),
+      email:    best.value || '',
+      linkedin: best.linkedin || ''
+    };
+  } catch(e) {
+    return { name: '', email: '', linkedin: '' };
+  }
+}
+
+function extractDomain(website) {
+  return (website || '').replace(/https?:\/\//,'').split('/')[0].trim();
+}
+
+// ─────────────────────────────────────────────
+// DEDUPLICATION — read existing firm names from sheet
+// ─────────────────────────────────────────────
+async function fetchExistingFirms(token) {
+  try {
+    var resp = await fetch(
+      'https://sheets.googleapis.com/v4/spreadsheets/' + GSHEET_ID +
+      '/values/Prospects!A3:A',
+      { headers: { 'Authorization': authHeader(token) } }
+    );
+    if (!resp.ok) return [];
+    var data = await resp.json();
+    if (!data.values) return [];
+    return data.values
+      .map(function(row) { return (row[0] || '').trim().toLowerCase(); })
+      .filter(function(n) { return n.length > 0; });
+  } catch(e) {
+    return [];
+  }
+}
+
+// ─────────────────────────────────────────────
+// CAPTURE ICP SETTINGS AT RUN TIME
+// ─────────────────────────────────────────────
+function captureICP() {
+  var stageEl    = document.getElementById('icpStage');
+  var aumEl      = document.getElementById('icpAUM');
+  var platformEl = document.getElementById('icpPlatform');
+  var assetEl    = document.getElementById('icpAsset');
+  var channelEl  = document.getElementById('icpChannel');
+  var signalEl   = document.getElementById('icpSignal');
+  var exclEl     = document.getElementById('icpExclusions');
+  return {
+    stage:    stageEl.options[stageEl.selectedIndex].text.split('—')[0].trim(),
+    aum:      aumEl.value,
+    platform: platformEl.options[platformEl.selectedIndex].text.split('—')[0].trim(),
+    asset:    assetEl.value,
+    channel:  channelEl.value,
+    signal:   signalEl.options[signalEl.selectedIndex].text,
+    excl:     exclEl.value.trim(),
+  };
+}
+
+function icpSummaryLine(icp) {
+  return [icp.stage, icp.aum, icp.asset, icp.platform, icp.channel].join(' · ');
+}
+
+// ─────────────────────────────────────────────
+// STEP 1 — GENERATE PROSPECTS
+// ─────────────────────────────────────────────
+async function generateProspects(icp, alreadyKnown) {
+  var stage    = document.getElementById('icpStage').value;
+  var aum      = icp.aum;
+  var platform = document.getElementById('icpPlatform').value;
+  var asset    = icp.asset;
+  var channel  = icp.channel;
+  var signal   = document.getElementById('icpSignal').value;
+  var excl     = icp.excl;
+
+  var exclusionBlock = '';
+  if (excl) exclusionBlock += 'Exclusions: ' + excl + '\n';
+  if (alreadyKnown && alreadyKnown.length > 0) {
+    exclusionBlock += 'CRITICAL — do NOT include any of these firms already in the pipeline:\n' +
+      alreadyKnown.slice(0, 100).join(', ') + '\n';
+  }
+
+  var scoreRules =
+    '"score_icp": integer 1-5 (how closely firm matches ICP stage/AUM/asset class/platform. 5=perfect, 1=weak),\n' +
+    '"score_signal": integer 1-5 (urgency of buying signal. 5=lost mandate/urgent, 3=AUM milestone, 1=general),\n' +
+    '"score_db_gap": integer 1-5 (how absent they are on consultant databases. 5=clearly missing, 1=well-represented),\n' +
+    '"score_reach": integer 1-5 (contact accessibility. 5=named principal at boutique, 3=findable title, 1=gatekeeper),\n' +
+    '"score_rationale": "one sentence specific to this firm explaining its score"';
+
+  var prompt = 'Generate exactly 10 qualified prospect firms for IMSS based on this ICP:\n\n' +
+    'Growth stage profile: ' + STAGE_DESC[stage] + '\n' +
+    'AUM range: ' + aum + '\n' +
+    'IMSS platform fit: ' + platform + '\n' +
+    'Asset class focus: ' + asset + '\n' +
+    'Distribution channel target: ' + channel + '\n' +
+    'Priority buying signal: ' + SIGNAL_DESC[signal] + '\n' +
+    exclusionBlock + '\n' +
+    'Return ONLY a valid JSON array of exactly 10 objects — no preamble, no markdown, no text outside the JSON brackets.\n\n' +
+    'Each object must have exactly these keys:\n' +
+    '{\n' +
+    '  "firm_name": "Full firm name",\n' +
+    '  "website": "https://www.firmwebsite.com",\n' +
+    '  "aum_estimated": "$X billion",\n' +
+    '  "strategy_type": "Traditional or Alternative",\n' +
+    '  "platform_fit": "Data-Centrix or Alt-Centrix",\n' +
+    '  "fit_reason": "2-3 commercially sharp sentences on why this firm is a strong IMSS prospect right now",\n' +
+    '  "friction_point": "The single most likely objection IMSS will face with this prospect",\n' +
+    '  "buying_signal": "The specific buying signal that flagged this firm",\n' +
+    '  "target_title": "Best title to contact e.g. Head of Institutional Marketing",\n' +
+    scoreRules + '\n' +
+    '}\n\n' +
+    'Score rules: all four score fields must be integers 1-5. Be genuinely discriminating — spread scores realistically. ' +
+    'score_rationale must be specific to the firm.\n\n' +
+    'Use real, named US asset management firms. Make fit_reason and friction_point genuinely specific to each firm.';
+
+  var raw = await callClaude(prompt, 4000);
+  var results = parseJSON(raw);
+
+  // Stamp ICP context onto every prospect object
+  results.forEach(function(p) {
+    p.icp_stage    = icp.stage;
+    p.icp_aum      = icp.aum;
+    p.icp_platform = icp.platform;
+    p.icp_asset    = icp.asset;
+    p.icp_channel  = icp.channel;
+    p.icp_signal   = icp.signal;
+    p.icp_summary  = icpSummaryLine(icp);
+  });
+
+  return results;
+}
+
+// ─────────────────────────────────────────────
+// STEP 2 — GENERATE EMAIL CADENCE
+// ─────────────────────────────────────────────
+async function generateCadence(prospect, contactEmail) {
+  var platform = prospect.platform_fit || 'Data-Centrix';
+  var platformDetail = platform === 'Data-Centrix'
+    ? 'Data-Centrix — automated consultant database reporting for traditional managers. One-click upload to 50+ databases (Nasdaq/eVestment, Morningstar, Callan, Wilshire, Bloomberg, Informa, PSN, RCG). Dedicated CRM, 90-100% completion rates, same-day distribution, no duplicate reporting.'
+    : 'Alt-Centrix — built for alternative strategy managers. Single standardised template distributed to HFR, BlackRock/Preqin, Morningstar, Informa, WithIntelligence, LSEG and others. Eliminates manual multi-database submissions.';
+
+  var toLine = contactEmail
+    ? `To: ${contactEmail}`
+    : 'To: [Contact name and email — look up on LinkedIn or Hunter.io]';
+
+  var prompt = `Write a 3-email outbound cadence for IMSS targeting:
+
+Firm: ${prospect.firm_name}
+Website: ${prospect.website || ''}
+AUM: ${prospect.aum_estimated || ''}
+Strategy: ${prospect.strategy_type || ''}
+IMSS platform: ${platform}
+Why a fit: ${prospect.fit_reason}
+Friction point: ${prospect.friction_point}
+Target contact title: ${prospect.target_title || 'Head of Marketing'}
+Buying signal: ${prospect.buying_signal}
+Platform being pitched: ${platformDetail}
+
+Return ONLY a valid JSON object — no markdown, no text outside the JSON.
+
+{
+  "email_1": {
+    "subject": "subject line",
+    "body": "full email — cold outreach under 150 words, consultative tone, specific to ${prospect.firm_name}, end with soft CTA for 15-min call. Include signature."
+  },
+  "email_2": {
+    "subject": "subject line",
+    "body": "follow-up email — 4 days after Email 1, under 120 words, new angle, address the friction point (${prospect.friction_point}). Include signature."
+  },
+  "email_3": {
+    "subject": "subject line",
+    "body": "final email — 5 days after Email 2, under 100 words, break-up tone, leave door open. Include signature."
+  }
+}
+
+Signature for all three emails:
+Trisha O'Donnell
+IMSS | Data-Centrix & Alt-Centrix
+info@imss-llc.com | www.imss-llc.com | 774-254-2578`;
+
+  var raw = await callClaude(prompt, 1500);
+  return parseJSON(raw);
+}
+
+// ─────────────────────────────────────────────
+// MAIN RUN
+// ─────────────────────────────────────────────
+async function runProspector() {
+  try {
+    if (!document.getElementById('anthropicKey').value.trim()) {
+      alert('Please enter your Anthropic API key first.');
+      return;
+    }
+
+  // Reset
+  prospects = []; cadences = {}; contacts = {}; activeRow = null;
+  runDate   = new Date().toISOString().split('T')[0];
+  runICP    = captureICP();
+
+  // UI state
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('runBtnText').innerHTML = '<span class="dots"><span></span><span></span><span></span></span>&nbsp; Running…';
+  document.getElementById('csvBtn').disabled   = true;
+  document.getElementById('zipBtn').disabled   = true;
+  document.getElementById('driveBtn').disabled = true;
+  document.getElementById('resultsSection').classList.remove('visible');
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('progressWrap').classList.add('visible');
+  document.getElementById('progressLog').innerHTML = '';
+  document.getElementById('progressFill').style.width = '0%';
+
+  try {
+    // Step 0: fetch existing firms for deduplication (if Google token present)
+    var token = getGoogleToken();
+    existingFirms = [];
+    if (token) {
+      log('Checking pipeline for existing firms (deduplication)…');
+      try {
+        existingFirms = await fetchExistingFirms(token);
+        if (existingFirms.length > 0) {
+          log('  ✓ ' + existingFirms.length + ' existing firms found — will exclude from this run', 'ok');
+        } else {
+          log('  – Pipeline empty — no exclusions needed');
+        }
+      } catch(e) {
+        log('  – Dedup check skipped (Google token may have expired — will refresh after run)', 'err');
+        existingFirms = [];
+      }
+    } else {
+      log('– Google token not entered — skipping deduplication');
+    }
+    setProgress(5);
+
+    // Step 1: generate prospects
+    log('Generating 10 qualified prospects from ICP: ' + icpSummaryLine(runICP) + '…');
+    prospects = await generateProspects(runICP, existingFirms);
+    log('✓ ' + prospects.length + ' prospects generated', 'ok');
+    setProgress(15);
+
+    // Render placeholder table immediately
+    renderTable();
+    document.getElementById('resultsSection').classList.add('visible');
+
+    var hunterKey = document.getElementById('hunterKey').value.trim();
+    var totalSteps = prospects.length * 2;
+    var step = 0;
+
+    for (var i = 0; i < prospects.length; i++) {
+      var p = prospects[i];
+      log('[' + (i+1) + '/10] Processing ' + p.firm_name + '…');
+
+      // Hunter.io lookup
+      var domain  = extractDomain(p.website);
+      var contact = { name: '', email: '', linkedin: '' };
+      if (hunterKey && domain) {
+        try {
+          contact = await hunterLookup(domain, p.target_title);
+          if (contact.email) log('  ✓ Email found: ' + contact.email, 'ok');
+          else                log('  – No email found (manual lookup needed)');
+        } catch(e) {
+          log('  – Hunter.io lookup failed', 'err');
+        }
+      }
+      contacts[i] = contact;
+      step++;
+      setProgress(15 + Math.round((step / totalSteps) * 70));
+
+      // Email cadence
+      try {
+        cadences[i] = await generateCadence(p, contact.email);
+        log('  ✓ 3-email cadence written', 'ok');
+      } catch(e) {
+        cadences[i] = {};
+        log('  – Cadence generation failed: ' + e.message, 'err');
+      }
+      step++;
+      setProgress(15 + Math.round((step / totalSteps) * 70));
+
+      updateRow(i);
+      await new Promise(function(r){ setTimeout(r, 600); });
+    }
+
+    setProgress(100);
+    log('✓ Run complete — ' + prospects.length + ' prospects ready', 'ok');
+    log('ICP: ' + icpSummaryLine(runICP));
+
+    document.getElementById('resultsCount').textContent =
+      prospects.length + ' prospects · ' + runDate + ' · ' + icpSummaryLine(runICP);
+    document.getElementById('csvBtn').disabled   = false;
+    document.getElementById('zipBtn').disabled   = false;
+    document.getElementById('driveBtn').disabled = false;
+
+  } catch(e) {
+    log('✗ Error: ' + e.message, 'err');
+  }
+
+  document.getElementById('runBtn').disabled = false;
+  document.getElementById('runBtnText').textContent = 'Generate today\'s 10 prospects ↗';
+  } catch(outerErr) {
+    document.getElementById('progressWrap').classList.add('visible');
+    log('✗ Unexpected error: ' + outerErr.message, 'err');
+    document.getElementById('runBtn').disabled = false;
+    document.getElementById('runBtnText').textContent = 'Generate today\'s 10 prospects ↗';
+  }
+}
+
+// ─────────────────────────────────────────────
+// TABLE RENDERING
+// ─────────────────────────────────────────────
+function renderTable() {
+  var tbody = document.getElementById('resultsBody');
+  tbody.innerHTML = '';
+  prospects.forEach(function(p, i) {
+    var tr = document.createElement('tr');
+    tr.id  = 'row-' + i;
+    tr.onclick = function() { openDrawer(i); };
+    tr.innerHTML = rowHTML(p, i, null);
+    tbody.appendChild(tr);
+  });
+}
+
+function updateRow(i) {
+  var tr = document.getElementById('row-' + i);
+  if (!tr) return;
+  tr.innerHTML = rowHTML(prospects[i], i, contacts[i]);
+  tr.onclick   = function() { openDrawer(i); };
+}
+
+function compositeScore(p) {
+  var s1 = parseInt(p.score_icp)    || 0;
+  var s2 = parseInt(p.score_signal) || 0;
+  var s3 = parseInt(p.score_db_gap) || 0;
+  var s4 = parseInt(p.score_reach)  || 0;
+  if (!s1 && !s2 && !s3 && !s4) return null;
+  return Math.round(((s1 + s2 + s3 + s4) / 4) * 10) / 10;
+}
+
+function scoreClass(score) {
+  if (score === null) return '';
+  if (score >= 4.5) return 'score-5';
+  if (score >= 3.5) return 'score-4';
+  if (score >= 2.5) return 'score-3';
+  if (score >= 1.5) return 'score-2';
+  return 'score-1';
+}
+
+function scoreLabel(score) {
+  if (score === null) return '—';
+  if (score >= 4.5) return 'Immediate';
+  if (score >= 3.5) return 'High';
+  if (score >= 2.5) return 'Medium';
+  if (score >= 1.5) return 'Low';
+  return 'Watch';
+}
+
+function barColor(val) {
+  if (val >= 5) return '#6fcf97';
+  if (val >= 4) return '#a8d5a2';
+  if (val >= 3) return var_gold_light();
+  if (val >= 2) return '#e8a87c';
+  return '#e07070';
+}
+function var_gold_light() { return '#d4a84b'; }
+
+function rowHTML(p, i, contact) {
+  var isAlt      = (p.platform_fit || '').toLowerCase().includes('alt');
+  var badgeClass = isAlt ? 'ac' : 'dc';
+  var badgeText  = isAlt ? 'Alt-Centrix' : 'Data-Centrix';
+  var emailCell  = contact && contact.email
+    ? '<span class="email-found">' + escHtml(contact.email) + '</span>'
+    : '<span class="email-missing">Lookup needed</span>';
+  var contactName = contact && contact.name ? escHtml(contact.name) : '—';
+
+  var comp  = compositeScore(p);
+  var sClass = scoreClass(comp);
+  var scoreCell = comp !== null
+    ? '<div style="display:flex;flex-direction:column;align-items:center;gap:3px;">' +
+        '<span class="score-badge ' + sClass + '">' + comp.toFixed(1) + '</span>' +
+        '<span style="font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px;">' + scoreLabel(comp) + '</span>' +
+      '</div>'
+    : '<span style="color:var(--text-muted);font-size:11px;">—</span>';
+
+  return '<td style="text-align:center;">' + (i+1) + '</td>' +
+    '<td style="text-align:center;">' + scoreCell + '</td>' +
+    '<td><strong>' + escHtml(p.firm_name) + '</strong><br><span style="font-size:11px;color:var(--text-muted)">' + escHtml(p.website || '') + '</span></td>' +
+    '<td>' + escHtml(p.aum_estimated || '—') + '</td>' +
+    '<td><span class="platform-badge ' + badgeClass + '">' + badgeText + '</span></td>' +
+    '<td><span class="fit-text">' + escHtml(p.fit_reason || '') + '</span></td>' +
+    '<td><span class="friction-text">' + escHtml(p.friction_point || '') + '</span></td>' +
+    '<td>' + contactName + '<br><span style="font-size:11px;color:var(--text-muted)">' + escHtml(p.target_title || '') + '</span></td>' +
+    '<td>' + emailCell + '</td>';
+}
+
+// ─────────────────────────────────────────────
+// DRAWER
+// ─────────────────────────────────────────────
+function openDrawer(i) {
+  // Highlight selected row
+  document.querySelectorAll('#resultsBody tr').forEach(function(r){ r.classList.remove('selected'); });
+  var row = document.getElementById('row-' + i);
+  if (row) row.classList.add('selected');
+
+  activeRow = i;
+  var p       = prospects[i];
+  var contact = contacts[i] || {};
+  var cadence = cadences[i] || {};
+  var isAlt   = (p.platform_fit || '').toLowerCase().includes('alt');
+
+  var comp   = compositeScore(p);
+  var sClass = scoreClass(comp);
+  var sLabel = scoreLabel(comp);
+
+  document.getElementById('drawerTitle').textContent = p.firm_name;
+  document.getElementById('drawerSub').textContent   = (p.platform_fit || '') + ' · ' + (p.aum_estimated || '') + (comp ? '  ·  Score: ' + comp.toFixed(1) + '/5.0' : '');
+
+  // Score breakdown panel
+  var scoringHTML = '';
+  if (comp !== null) {
+    var subScores = [
+      { label: 'ICP Fit',       val: parseInt(p.score_icp)    || 0 },
+      { label: 'Signal',        val: parseInt(p.score_signal) || 0 },
+      { label: 'Database gap',  val: parseInt(p.score_db_gap) || 0 },
+      { label: 'Reachability',  val: parseInt(p.score_reach)  || 0 },
+    ];
+    var barsHTML = subScores.map(function(s) {
+      var pct  = (s.val / 5) * 100;
+      var col  = barColor(s.val);
+      return '<div class="score-bar-row">' +
+        '<span class="score-bar-label">' + s.label + '</span>' +
+        '<div class="score-bar-track"><div class="score-bar-fill" style="width:' + pct + '%;background:' + col + ';"></div></div>' +
+        '<span class="score-bar-val">' + s.val + '</span>' +
+      '</div>';
+    }).join('');
+
+    scoringHTML =
+      '<div class="score-composite-row">' +
+        '<div class="score-badge ' + sClass + '" style="width:46px;height:46px;font-size:16px;">' + comp.toFixed(1) + '</div>' +
+        '<div style="flex:1;">' +
+          '<div style="font-size:13px;font-weight:600;color:var(--white);">' + sLabel + ' priority</div>' +
+          '<div class="score-composite-label">' + escHtml(p.score_rationale || '') + '</div>' +
+        '</div>' +
+        '<div style="text-align:right;">' +
+          '<span class="score-composite-val">' + comp.toFixed(1) + '</span>' +
+          '<span class="score-composite-max">&nbsp;/ 5.0</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="score-bar-wrap" style="margin-bottom:12px;">' + barsHTML + '</div>';
+  }
+
+  // Meta cards
+  var linkedinLink = contact.linkedin
+    ? '<a href="' + escHtml(contact.linkedin) + '" target="_blank">' + escHtml(contact.linkedin) + '</a>'
+    : '<span style="color:var(--text-muted);font-style:italic">Search LinkedIn manually</span>';
+
+  document.getElementById('drawerMeta').innerHTML =
+    scoringHTML +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+    metaCard('Why they\'re a fit', p.fit_reason) +
+    metaCard('Key friction point', p.friction_point) +
+    metaCard('Buying signal', p.buying_signal) +
+    '<div class="meta-card">' +
+      '<h4>Contact</h4>' +
+      '<p>' + escHtml(p.target_title || '') + '<br>' +
+      (contact.name  ? escHtml(contact.name) + '<br>' : '') +
+      (contact.email ? '<strong>' + escHtml(contact.email) + '</strong><br>' : '<em style="color:var(--text-muted)">Email not found — lookup manually</em><br>') +
+      linkedinLink + '</p>' +
+    '</div>' +
+    '</div>';
+
+  // Email panels
+  var timings = ['Cold outreach — send Day 1', 'Follow-up — send Day 5', 'Final follow-up — send Day 10'];
+  [0,1,2].forEach(function(j) {
+    var key   = 'email_' + (j+1);
+    var email = cadence[key] || {};
+    var panel = document.getElementById('epanel-' + j);
+
+    if (email.subject && email.body) {
+      panel.innerHTML =
+        '<div class="email-card">' +
+          '<div class="email-card-header">' +
+            '<span class="email-subject">Subject: ' + escHtml(email.subject) + '</span>' +
+            '<div style="display:flex;gap:8px;align-items:center">' +
+              '<span class="email-timing">' + timings[j] + '</span>' +
+              '<button class="copy-btn" onclick="copyEmail(' + i + ',' + j + ')">Copy</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="email-body-text">' + escHtml(email.body) + '</div>' +
+        '</div>';
+    } else {
+      panel.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px">Cadence not yet generated for this prospect</div>';
+    }
+  });
+
+  // Reset to email 1
+  switchEmail(0);
+
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function metaCard(title, body) {
+  return '<div class="meta-card"><h4>' + escHtml(title) + '</h4><p>' + escHtml(body || '—') + '</p></div>';
+}
+
+function switchEmail(j) {
+  document.querySelectorAll('.etab').forEach(function(b,k){ b.classList.toggle('active', k===j); });
+  document.querySelectorAll('.email-panel').forEach(function(p,k){ p.classList.toggle('active', k===j); });
+}
+
+function copyEmail(prospectIdx, emailIdx) {
+  var cadence = cadences[prospectIdx] || {};
+  var email   = cadence['email_' + (emailIdx+1)] || {};
+  var text    = 'Subject: ' + (email.subject || '') + '\n\n' + (email.body || '');
+  navigator.clipboard.writeText(text).then(function(){
+    var btns = document.querySelectorAll('.copy-btn');
+    // brief flash
+  }).catch(function(){});
+}
+
+// ─────────────────────────────────────────────
+// CSV EXPORT
+// ─────────────────────────────────────────────
+function exportCSV() {
+  var headers = [
+    'Firm Name','Website','AUM (Estimated)','Strategy Type','IMSS Platform Fit',
+    "Why They're a Good Fit",'Key Friction Point','Buying Signal Triggered',
+    'Target Contact Title','Contact Name','Email','LinkedIn URL',
+    'Composite Score (1-5)','ICP Fit','Signal Strength','DB Gap','Reachability','Score Rationale',
+    'Run Date','ICP Growth Stage','ICP AUM Range','ICP Asset Class','ICP Platform',
+    'Email 1 Sent (Y/N)','Email 2 Sent (Y/N)','Email 3 Sent (Y/N)',
+    'Response Received (Y/N)','Notes'
+  ];
+
+  var rows = [headers.map(csvEsc).join(',')];
+
+  prospects.forEach(function(p, i) {
+    var c    = contacts[i] || {};
+    var comp = compositeScore(p);
+    var icp  = runICP || {};
+    rows.push([
+      p.firm_name, p.website, p.aum_estimated, p.strategy_type, p.platform_fit,
+      p.fit_reason, p.friction_point, p.buying_signal, p.target_title,
+      c.name || '', c.email || '', c.linkedin || '',
+      comp !== null ? comp.toFixed(1) : '',
+      p.score_icp || '', p.score_signal || '', p.score_db_gap || '', p.score_reach || '',
+      p.score_rationale || '',
+      runDate,
+      icp.stage || '', icp.aum || '', icp.asset || '', icp.platform || '',
+      '', '', '', '', ''
+    ].map(csvEsc).join(','));
+  });
+
+  var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  a.href   = url;
+  a.download = 'IMSS_Prospects_' + runDate + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function csvEsc(val) {
+  var s = (val || '').toString().replace(/"/g, '""');
+  return '"' + s + '"';
+}
+
+// ─────────────────────────────────────────────
+// ZIP EXPORT
+// ─────────────────────────────────────────────
+async function exportZIP() {
+  var zip = new JSZip();
+
+  prospects.forEach(function(p, i) {
+    var cadence = cadences[i] || {};
+    var contact = contacts[i] || {};
+    var safeName = p.firm_name.replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'_');
+    var folder   = zip.folder(runDate + '_' + safeName);
+
+    // Summary
+    var summary =
+      'PROSPECT BRIEF — ' + p.firm_name + '\n' +
+      'Generated: ' + runDate + '\n' +
+      '='.repeat(60) + '\n' +
+      'Website:        ' + (p.website || '') + '\n' +
+      'AUM (est.):     ' + (p.aum_estimated || '') + '\n' +
+      'Strategy type:  ' + (p.strategy_type || '') + '\n' +
+      'IMSS Platform:  ' + (p.platform_fit || '') + '\n\n' +
+      'WHY THEY\'RE A FIT\n' + (p.fit_reason || '') + '\n\n' +
+      'KEY FRICTION POINT\n' + (p.friction_point || '') + '\n\n' +
+      'BUYING SIGNAL\n' + (p.buying_signal || '') + '\n\n' +
+      'CONTACT\n' +
+      'Title:     ' + (p.target_title || '') + '\n' +
+      'Name:      ' + (contact.name  || 'Not found — check Hunter.io or LinkedIn') + '\n' +
+      'Email:     ' + (contact.email || 'Not found — look up manually') + '\n' +
+      'LinkedIn:  ' + (contact.linkedin || 'Search manually') + '\n';
+    folder.file('prospect_summary.txt', summary);
+
+    // Email files
+    var timings = ['Send Day 1 (cold outreach)', 'Send Day 5 (4 days after Email 1)', 'Send Day 10 (5 days after Email 2)'];
+    [1,2,3].forEach(function(n) {
+      var email = cadence['email_' + n] || {};
+      var content =
+        'IMSS OUTBOUND CADENCE — ' + p.firm_name.toUpperCase() + '\n' +
+        'Email ' + n + ' of 3  |  ' + timings[n-1] + '\n' +
+        'Generated: ' + runDate + '\n' +
+        '='.repeat(60) + '\n\n' +
+        'TO:      ' + (contact.name  || '[Contact Name]') + ' — ' + (p.target_title || '') + '\n' +
+        'FIRM:    ' + p.firm_name + '\n' +
+        'EMAIL:   ' + (contact.email || '[Not found — look up manually]') + '\n' +
+        'LINKEDIN:' + (contact.linkedin || '[Search LinkedIn]') + '\n\n' +
+        'SUBJECT: ' + (email.subject || '') + '\n\n' +
+        (email.body || '') + '\n';
+      folder.file('email_' + n + '_of_3.txt', content);
+    });
+  });
+
+  var blob = await zip.generateAsync({ type: 'blob' });
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  a.href   = url;
+  a.download = 'IMSS_Prospect_Folders_' + runDate + '.zip';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─────────────────────────────────────────────
+// GOOGLE DRIVE IDs (pre-created)
+// ─────────────────────────────────────────────
+var GDRIVE_ROOT_FOLDER  = '1cAklZLHQ6wqha6D9BaWL6oFrzAeOltkc';   // IMSS Prospector
+var GDRIVE_EMAIL_FOLDER = '1wa3EWUV0Ia_51ba8KqyfU8eawHtOM13m';   // Prospect Email Folders
+var GSHEET_ID           = '11b9sCe6ikeGssE71Np85drGeRd0DQ-0VWbwYFFiYmmA'; // IMSS Prospect Pipeline
+
+var SHEET_HEADERS = [
+  'Firm Name','Website','AUM (Estimated)','Strategy Type','IMSS Platform Fit',
+  "Why They're a Good Fit",'Key Friction Point','Buying Signal Triggered',
+  'Target Contact Title','Contact Name','Email','LinkedIn URL',
+  'Composite Score (1-5)','ICP Fit','Signal Strength','DB Gap','Reachability','Score Rationale',
+  'Run Date','ICP Growth Stage','ICP AUM Range','ICP Asset Class','ICP Platform',
+  'Email 1 Sent (Y/N)','Email 2 Sent (Y/N)','Email 3 Sent (Y/N)',
+  'Response Received (Y/N)','Notes'
+];
+
+var RUN_LOG_HEADERS = [
+  'Run Date','Growth Stage','AUM Range','Platform','Asset Class',
+  'Channel','Signal Focus','Exclusions','Prospects Generated','Existing Firms Excluded'
+];
+
+// ─────────────────────────────────────────────
+// GOOGLE OAUTH — opens Google's token helper
+// ─────────────────────────────────────────────
+function authorizeGoogle() {
+  // Open Google OAuth2 playground so user can get a token for Drive + Sheets
+  var scope = encodeURIComponent(
+    'https://www.googleapis.com/auth/drive.file ' +
+    'https://www.googleapis.com/auth/spreadsheets'
+  );
+  var oauthUrl =
+    'https://accounts.google.com/o/oauth2/v2/auth' +
+    '?response_type=token' +
+    '&client_id=YOUR_GOOGLE_CLIENT_ID' +   // see README for setup
+    '&redirect_uri=' + encodeURIComponent(window.location.href) +
+    '&scope=' + scope;
+
+  // Check for token in URL hash (returned after OAuth redirect)
+  var hash = window.location.hash;
+  if (hash && hash.includes('access_token')) {
+    var tokenMatch = hash.match(/access_token=([^&]+)/);
+    if (tokenMatch) {
+      document.getElementById('googleToken').value = decodeURIComponent(tokenMatch[1]);
+      document.getElementById('gAuthStatus').style.display = 'inline';
+      log('✓ Google account connected', 'ok');
+      return;
+    }
+  }
+
+  // If user has pasted a token manually, accept it
+  var manualToken = document.getElementById('googleToken').value.trim();
+  if (manualToken && manualToken.length > 20) {
+    document.getElementById('gAuthStatus').style.display = 'inline';
+    log('✓ Google token accepted', 'ok');
+    return;
+  }
+
+  // Otherwise open OAuth Playground for easy token generation
+  window.open(
+    'https://developers.google.com/oauthplayground/#step1&scopes=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive.file%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fspreadsheets&url=https%3A%2F%2F&content_type=application%2Fjson&http_method=GET&useDefaultOauthCreds=checked&oauthEndpointSelect=Google&oauthAuthEndpointValue=https%3A%2F%2Faccounts.google.com%2Fo%2Foauth2%2Fv2%2Fauth&oauthTokenEndpointValue=https%3A%2F%2Foauth2.googleapis.com%2Ftoken&includeCredentials=unchecked&accessTokenType=bearer&autoRefreshToken=unchecked&accessType=offline&prompt=consent&response_type=code&wrapLines=on',
+    '_blank'
+  );
+  alert(
+    'Steps to get your Google token:\n\n' +
+    '1. The OAuth Playground just opened in a new tab\n' +
+    '2. Click "Authorize APIs" (top-left) — sign in with your Google account\n' +
+    '3. Click "Exchange authorization code for tokens"\n' +
+    '4. Copy the "Access token" value\n' +
+    '5. Paste it into the Google OAuth token field here\n' +
+    '6. Click "Get Google token" again to confirm\n\n' +
+    'Token lasts ~1 hour. Repeat when it expires.'
+  );
+}
+
+function getGoogleToken() {
+  var raw = document.getElementById('googleToken').value || '';
+  // Strip any non-ASCII / non-ISO-8859-1 characters that break HTTP headers
+  return raw.replace(/[^\x20-\x7E]/g, '').trim();
+}
+
+function authHeader(token) {
+  return 'Bearer ' + token;
+}
+
+// ─────────────────────────────────────────────
+// GOOGLE SHEETS — ensure headers exist, append rows
+// ─────────────────────────────────────────────
+async function ensureSheetHeaders(token) {
+  // Check Prospects tab
+  var resp = await fetch(
+    'https://sheets.googleapis.com/v4/spreadsheets/' + GSHEET_ID +
+    '/values/Prospects!A1:A1',
+    { headers: { 'Authorization': authHeader(token) } }
+  );
+  var data = await resp.json();
+  var existing = data.values && data.values[0];
+
+  if (!existing || existing.length === 0) {
+    // Section label row
+    var sectionRow = [
+      'FIRM INFO','','','','',
+      'QUALIFICATION','','',
+      'CONTACT','','','',
+      'SCORES','','','','','',
+      'ICP CONTEXT','','','','',
+      'OUTREACH TRACKING','','','',''
+    ];
+    await sheetsUpdate(token, 'Prospects!A1', [sectionRow]);
+    await sheetsUpdate(token, 'Prospects!A2', [SHEET_HEADERS]);
+    log('  ✓ Prospects tab headers written', 'ok');
+  }
+
+  // Check Run Log tab
+  var resp2 = await fetch(
+    'https://sheets.googleapis.com/v4/spreadsheets/' + GSHEET_ID +
+    '/values/Run Log!A1:A1',
+    { headers: { 'Authorization': authHeader(token) } }
+  );
+  var data2 = await resp2.json();
+  var existing2 = data2.values && data2.values[0];
+
+  if (!existing2 || existing2.length === 0) {
+    await sheetsUpdate(token, 'Run Log!A1', [RUN_LOG_HEADERS]);
+    log('  ✓ Run Log tab headers written', 'ok');
+  }
+}
+
+async function sheetsUpdate(token, range, values) {
+  await fetch(
+    'https://sheets.googleapis.com/v4/spreadsheets/' + GSHEET_ID +
+    '/values/' + encodeURIComponent(range) + '?valueInputOption=RAW',
+    {
+      method: 'PUT',
+      headers: {
+        'Authorization': authHeader(token),
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ range: range, majorDimension: 'ROWS', values: values })
+    }
+  );
+}
+
+async function appendToSheet(token, rows, sheetName) {
+  var tab = sheetName || 'Prospects';
+  var resp = await fetch(
+    'https://sheets.googleapis.com/v4/spreadsheets/' + GSHEET_ID +
+    '/values/' + encodeURIComponent(tab + '!A:Z') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': authHeader(token),
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ majorDimension: 'ROWS', values: rows })
+    }
+  );
+  return resp.ok;
+}
+
+// ─────────────────────────────────────────────
+// GOOGLE DRIVE — create prospect folder + files
+// ─────────────────────────────────────────────
+async function createDriveFolder(token, name, parentId) {
+  var resp = await fetch('https://www.googleapis.com/drive/v3/files', {
+    method: 'POST',
+    headers: {
+      'Authorization': authHeader(token),
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      name: name,
+      mimeType: 'application/vnd.google-apps.folder',
+      parents: [parentId]
+    })
+  });
+  var data = await resp.json();
+  return data.id;
+}
+
+async function createDriveFile(token, name, content, parentId) {
+  var boundary = 'imss_boundary_' + Date.now();
+  var body =
+    '--' + boundary + '\r\n' +
+    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+    JSON.stringify({ name: name, parents: [parentId] }) + '\r\n' +
+    '--' + boundary + '\r\n' +
+    'Content-Type: text/plain; charset=UTF-8\r\n\r\n' +
+    content + '\r\n' +
+    '--' + boundary + '--';
+
+  var resp = await fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': authHeader(token),
+        'Content-Type': 'multipart/related; boundary=' + boundary
+      },
+      body: body
+    }
+  );
+  return resp.ok;
+}
+
+// ─────────────────────────────────────────────
+// MAIN — PUSH TO GOOGLE DRIVE
+// ─────────────────────────────────────────────
+async function pushToGoogle() {
+  var token = getGoogleToken();
+  if (!token) {
+    alert('Please connect your Google account first — click "Get Google token".');
+    return;
+  }
+  if (!prospects.length) {
+    alert('Run the prospector first to generate prospects.');
+    return;
+  }
+
+  document.getElementById('driveBtn').disabled = true;
+  document.getElementById('driveBtn').textContent = '☁ Pushing…';
+  log('\nPushing to Google Drive & Sheets…');
+
+  try {
+    // 1 — Ensure sheet has headers
+    await ensureSheetHeaders(token);
+
+    // 2 — Build prospect sheet rows with ICP context and append
+    var icp = runICP;
+    var sheetRows = prospects.map(function(p, i) {
+      var c    = contacts[i] || {};
+      var comp = compositeScore(p);
+      return [
+        p.firm_name || '', p.website || '', p.aum_estimated || '',
+        p.strategy_type || '', p.platform_fit || '',
+        p.fit_reason || '', p.friction_point || '', p.buying_signal || '',
+        p.target_title || '', c.name || '', c.email || '', c.linkedin || '',
+        comp !== null ? comp.toFixed(1) : '',
+        p.score_icp || '', p.score_signal || '', p.score_db_gap || '', p.score_reach || '',
+        p.score_rationale || '',
+        runDate,
+        icp.stage || '', icp.aum || '', icp.asset || '', icp.platform || '',
+        '', '', '', '', ''   // outreach tracking — manual
+      ];
+    });
+
+    var sheetOk = await appendToSheet(token, sheetRows, 'Prospects');
+    if (sheetOk) log('✓ ' + sheetRows.length + ' rows added to Prospects tab', 'ok');
+    else         log('✗ Sheet append failed — check token permissions', 'err');
+
+    // 2b — Append to Run Log tab
+    var runLogRow = [[
+      runDate, icp.stage, icp.aum, icp.platform, icp.asset,
+      icp.channel, icp.signal, icp.excl || '—',
+      prospects.length, existingFirms.length
+    ]];
+    var logOk = await appendToSheet(token, runLogRow, 'Run Log');
+    if (logOk) log('✓ Run logged to Run Log tab', 'ok');
+
+    // 3 — Create dated run folder in Drive
+    log('Creating prospect folders in Drive…');
+    var runFolderName = runDate + ' — ' + icp.stage + ' · ' + icp.asset + ' (' + prospects.length + ' prospects)';
+    var runFolderId   = await createDriveFolder(token, runFolderName, GDRIVE_EMAIL_FOLDER);
+
+    // 4 — Create one subfolder per prospect with summary + 3 emails
+    var timings = ['Send Day 1 (cold outreach)', 'Send Day 5 (4 days after Email 1)', 'Send Day 10 (5 days after Email 2)'];
+
+    for (var i = 0; i < prospects.length; i++) {
+      var p       = prospects[i];
+      var cadence = cadences[i] || {};
+      var contact = contacts[i] || {};
+      var safeName = (p.firm_name || 'Prospect').replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'_');
+      var folderName = (i+1) + '_' + safeName;
+
+      var prospectFolderId = await createDriveFolder(token, folderName, runFolderId);
+
+      // Prospect summary with ICP stamp and score
+      var comp = compositeScore(p);
+      var summary =
+        'PROSPECT BRIEF — ' + p.firm_name + '\n' +
+        'Generated: ' + runDate + '\n' +
+        'ICP: ' + (p.icp_summary || icpSummaryLine(runICP)) + '\n' +
+        '='.repeat(60) + '\n' +
+        'Website:        ' + (p.website || '') + '\n' +
+        'AUM (est.):     ' + (p.aum_estimated || '') + '\n' +
+        'Strategy type:  ' + (p.strategy_type || '') + '\n' +
+        'IMSS Platform:  ' + (p.platform_fit || '') + '\n\n' +
+        'COMPOSITE SCORE: ' + (comp !== null ? comp.toFixed(1) + ' / 5.0' : 'N/A') + '\n' +
+        '  ICP Fit:        ' + (p.score_icp || '—') + ' / 5\n' +
+        '  Signal:         ' + (p.score_signal || '—') + ' / 5\n' +
+        '  Database Gap:   ' + (p.score_db_gap || '—') + ' / 5\n' +
+        '  Reachability:   ' + (p.score_reach || '—') + ' / 5\n' +
+        '  Rationale:      ' + (p.score_rationale || '') + '\n\n' +
+        "WHY THEY'RE A FIT\n" + (p.fit_reason || '') + '\n\n' +
+        'KEY FRICTION POINT\n' + (p.friction_point || '') + '\n\n' +
+        'BUYING SIGNAL\n' + (p.buying_signal || '') + '\n\n' +
+        'CONTACT\n' +
+        'Title:     ' + (p.target_title || '') + '\n' +
+        'Name:      ' + (contact.name  || 'Not found — check Hunter.io or LinkedIn') + '\n' +
+        'Email:     ' + (contact.email || 'Not found — look up manually') + '\n' +
+        'LinkedIn:  ' + (contact.linkedin || 'Search manually') + '\n';
+
+      await createDriveFile(token, 'prospect_summary.txt', summary, prospectFolderId);
+
+      // 3 email files
+      for (var n = 1; n <= 3; n++) {
+        var email = cadence['email_' + n] || {};
+        var content =
+          'IMSS OUTBOUND CADENCE — ' + p.firm_name.toUpperCase() + '\n' +
+          'Email ' + n + ' of 3  |  ' + timings[n-1] + '\n' +
+          'Generated: ' + runDate + '\n' +
+          '='.repeat(60) + '\n\n' +
+          'TO:      ' + (contact.name  || '[Contact Name]') + ' — ' + (p.target_title || '') + '\n' +
+          'FIRM:    ' + p.firm_name + '\n' +
+          'EMAIL:   ' + (contact.email || '[Not found — look up manually]') + '\n' +
+          'LINKEDIN:' + (contact.linkedin || '[Search LinkedIn]') + '\n\n' +
+          'SUBJECT: ' + (email.subject || '') + '\n\n' +
+          (email.body || '') + '\n';
+        await createDriveFile(token, 'email_' + n + '_of_3.txt', content, prospectFolderId);
+      }
+
+      log('  ✓ ' + p.firm_name + ' folder created', 'ok');
+    }
+
+    log('✓ All done — open your Drive folder to review', 'ok');
+    log('📁 Drive: drive.google.com/drive/folders/' + runFolderId);
+    log('📊 Sheet: docs.google.com/spreadsheets/d/' + GSHEET_ID + '/edit');
+
+  } catch(e) {
+    log('✗ Google error: ' + e.message, 'err');
+  }
+
+  document.getElementById('driveBtn').disabled = false;
+  document.getElementById('driveBtn').textContent = '☁ Push to Google Drive';
+}
+
+// ─────────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────────
+function escHtml(str) {
+  return (str || '').toString()
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
